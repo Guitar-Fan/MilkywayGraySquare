@@ -4,15 +4,23 @@ export default class Player {
     constructor(scene, x, y) {
         this.scene = scene;
         
-        // Create the gray square
-        this.sprite = scene.add.rectangle(x, y, 40, 40, 0x808080);
-        this.sprite.setStrokeStyle(3, 0x404040);
+        // Create shadow for depth
+        this.shadow = scene.add.ellipse(x, y + 50, 50, 15, 0x000000, 0.3);
         
-        // Add physics
-        scene.physics.add.existing(this.sprite);
-        this.sprite.body.setBounce(0.2);
-        this.sprite.body.setCollideWorldBounds(true);
-        this.sprite.body.setMaxVelocity(300, 600);
+        // Create the gray square with gradient effect
+        this.sprite = scene.add.graphics();
+        this.drawSquareWithGradient(x, y, 40);
+        
+        // Create physics body using container
+        this.container = scene.add.container(x, y);
+        this.container.add([this.sprite]);
+        
+        // Add physics to container
+        scene.physics.add.existing(this.container);
+        this.container.body.setSize(40, 40);
+        this.container.body.setBounce(0.2);
+        this.container.body.setCollideWorldBounds(true);
+        this.container.body.setMaxVelocity(300, 600);
         
         // Player properties
         this.baseSpeed = 200;
@@ -26,9 +34,21 @@ export default class Player {
         this.isRolling = false;
         this.rollDirection = 0;
         
-        // Add eyes to make it more character-like
-        this.leftEye = scene.add.circle(x - 8, y - 5, 4, 0x000000);
-        this.rightEye = scene.add.circle(x + 8, y - 5, 4, 0x000000);
+        // Add eyes with more detail
+        this.leftEyeWhite = scene.add.circle(0, 0, 6, 0xffffff);
+        this.leftEyeWhite.setStrokeStyle(1, 0x000000);
+        this.leftEyePupil = scene.add.circle(0, 0, 3, 0x000000);
+        this.leftEyeGlint = scene.add.circle(0, 0, 1.5, 0xffffff);
+        
+        this.rightEyeWhite = scene.add.circle(0, 0, 6, 0xffffff);
+        this.rightEyeWhite.setStrokeStyle(1, 0x000000);
+        this.rightEyePupil = scene.add.circle(0, 0, 3, 0x000000);
+        this.rightEyeGlint = scene.add.circle(0, 0, 1.5, 0xffffff);
+        
+        this.container.add([this.leftEyeWhite, this.leftEyePupil, this.leftEyeGlint,
+                            this.rightEyeWhite, this.rightEyePupil, this.rightEyeGlint]);
+        
+        this.updateEyePositions(0, 0);
         
         // Evil expression (antagonist turned protagonist)
         this.mouth = scene.add.graphics();
@@ -40,19 +60,61 @@ export default class Player {
         this.jumpKey = scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
     }
 
+    drawSquareWithGradient(x, y, size) {
+        const halfSize = size / 2;
+        
+        // Create 3D-like gradient effect
+        this.sprite.clear();
+        
+        // Top face (lightest)
+        this.sprite.fillStyle(0xa8a8a8, 1);
+        this.sprite.fillRect(-halfSize, -halfSize, size, size);
+        
+        // Right edge highlight
+        this.sprite.fillStyle(0x989898, 0.7);
+        this.sprite.fillRect(halfSize - 8, -halfSize, 8, size);
+        
+        // Bottom shadow
+        this.sprite.fillStyle(0x606060, 0.8);
+        this.sprite.fillRect(-halfSize, halfSize - 8, size, 8);
+        
+        // Left edge dark
+        this.sprite.fillStyle(0x505050, 0.6);
+        this.sprite.fillRect(-halfSize, -halfSize, 8, size);
+        
+        // Border
+        this.sprite.lineStyle(3, 0x303030, 1);
+        this.sprite.strokeRect(-halfSize, -halfSize, size, size);
+    }
+
+    updateEyePositions(offsetX, offsetY) {
+        // Left eye
+        this.leftEyeWhite.setPosition(-10 + offsetX, -8 + offsetY);
+        this.leftEyePupil.setPosition(-10 + offsetX, -7 + offsetY);
+        this.leftEyeGlint.setPosition(-9 + offsetX, -9 + offsetY);
+        
+        // Right eye
+        this.rightEyeWhite.setPosition(10 + offsetX, -8 + offsetY);
+        this.rightEyePupil.setPosition(10 + offsetX, -7 + offsetY);
+        this.rightEyeGlint.setPosition(11 + offsetX, -9 + offsetY);
+    }
+
     updateMouth(x, y) {
         this.mouth.clear();
-        this.mouth.lineStyle(2, 0x000000);
-        // Evil smirk
-        this.mouth.beginPath();
-        this.mouth.moveTo(x - 10, y + 8);
-        this.mouth.lineTo(x, y + 12);
-        this.mouth.lineTo(x + 10, y + 8);
-        this.mouth.strokePath();
+        this.mouth.lineStyle(3, 0x000000);
+        // Evil smirk with more detail using Phaser's curve methods
+        const curve = new Phaser.Curves.Path(x - 12, y + 10);
+        curve.quadraticBezierTo(x - 3, y + 15, x, y + 13);
+        curve.quadraticBezierTo(x + 3, y + 15, x + 12, y + 10);
+        curve.draw(this.mouth);
     }
 
     update() {
-        const body = this.sprite.body;
+        const body = this.container.body;
+        
+        // Update shadow position
+        this.shadow.setPosition(this.container.x, this.container.y + 25);
+        this.shadow.setAlpha(this.isOnGround ? 0.4 : 0.2);
         
         // Check if on ground
         this.isOnGround = body.blocked.down || body.touching.down;
@@ -66,12 +128,12 @@ export default class Player {
             this.isRolling = true;
             this.rollDirection = -1;
             this.rotationProgress = 0;
-            this.targetAngle = this.sprite.angle - 90;
+            this.targetAngle = this.container.angle - 90;
         } else if (wantToMoveRight && !this.isRolling) {
             this.isRolling = true;
             this.rollDirection = 1;
             this.rotationProgress = 0;
-            this.targetAngle = this.sprite.angle + 90;
+            this.targetAngle = this.container.angle + 90;
         }
         
         // Handle square rolling physics
@@ -80,7 +142,7 @@ export default class Player {
             
             if (this.rotationProgress >= 1) {
                 // Complete the roll
-                this.sprite.angle = this.targetAngle;
+                this.container.angle = this.targetAngle;
                 this.isRolling = false;
                 this.rotationProgress = 0;
             } else {
@@ -104,7 +166,7 @@ export default class Player {
                 const t = this.rotationProgress;
                 const easeInOutQuad = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
                 const startAngle = this.targetAngle - (90 * this.rollDirection);
-                this.sprite.angle = startAngle + (90 * this.rollDirection * easeInOutQuad);
+                this.container.angle = startAngle + (90 * this.rollDirection * easeInOutQuad);
                 
                 // Continue rolling if key is still held
                 if ((this.rollDirection === -1 && !wantToMoveLeft) || 
@@ -124,50 +186,26 @@ export default class Player {
             body.setVelocityY(this.jumpForce);
         }
         
-        // Update eyes and mouth position to follow the square
-        const pos = this.sprite.getCenter();
-        
-        // Calculate eye offset based on rotation
-        const angle = Phaser.Math.DegToRad(this.sprite.angle);
-        const cos = Math.cos(angle);
-        const sin = Math.sin(angle);
-        
-        // Left eye
-        const leftEyeX = -8;
-        const leftEyeY = -5;
-        this.leftEye.setPosition(
-            pos.x + (leftEyeX * cos - leftEyeY * sin),
-            pos.y + (leftEyeX * sin + leftEyeY * cos)
-        );
-        
-        // Right eye
-        const rightEyeX = 8;
-        const rightEyeY = -5;
-        this.rightEye.setPosition(
-            pos.x + (rightEyeX * cos - rightEyeY * sin),
-            pos.y + (rightEyeX * sin + rightEyeY * cos)
-        );
-        
-        // Update mouth
-        this.updateMouth(pos.x, pos.y);
+        // Eyes are already part of container, no need to update individually
+        // Just update mouth position relative to container center
+        this.updateMouth(this.container.x, this.container.y);
     }
 
     getX() {
-        return this.sprite.x;
+        return this.container.x;
     }
 
     getY() {
-        return this.sprite.y;
+        return this.container.y;
     }
 
     getSprite() {
-        return this.sprite;
+        return this.container;
     }
 
     destroy() {
-        this.sprite.destroy();
-        this.leftEye.destroy();
-        this.rightEye.destroy();
+        this.container.destroy();
+        this.shadow.destroy();
         this.mouth.destroy();
     }
 }

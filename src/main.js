@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import IntroScene from './scenes/IntroScene.js';
 import BootScene from './scenes/BootScene.js';
 import MenuScene from './scenes/MenuScene.js';
 import GameScene from './scenes/GameScene.js';
@@ -16,7 +17,7 @@ const config = {
             debug: false
         }
     },
-    scene: [BootScene, MenuScene, GameScene]
+    scene: [IntroScene, BootScene, MenuScene, GameScene]
 };
 
 // Hide loading text once game starts
