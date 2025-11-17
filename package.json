@@ -1,0 +1,25 @@
+{
+  "name": "gray-square-4",
+  "version": "1.0.0",
+  "description": "Gray Square 4 - A physics-based platformer game where the antagonist becomes the hero",
+  "main": "index.html",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "keywords": [
+    "game",
+    "phaser",
+    "platformer",
+    "gray-square"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "vite": "^5.0.0"
+  },
+  "dependencies": {
+    "phaser": "^3.70.0"
+  }
+}
